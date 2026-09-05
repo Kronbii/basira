@@ -1,0 +1,106 @@
+# Basira — full stack: postgres + ml + backend + worker + frontend.
+# Reads .env at the repo root (cp .env.example .env). After first start, seed
+# demo data with:  docker compose exec backend python -m app.seed
+name: basira
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: basira
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-basira-dev-password}
+      POSTGRES_DB: basira
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U basira -d basira"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  ml:
+    build:
+      context: .
+      dockerfile: deploy/docker/ml.Dockerfile
+    restart: unless-stopped
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/docker/backend.Dockerfile
+    image: basira-backend:latest
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://basira:${POSTGRES_PASSWORD:-basira-dev-password}@postgres:5432/basira
+      DATA_DIR: /data
+      ML_SERVICE_URL: http://ml:8001
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      ACCESS_TOKEN_EXPIRE_MINUTES: "720"
+    volumes:
+      - ./data:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml:
+        condition: service_healthy
+
+  # Analysis job worker — same image as backend, different command.
+  worker:
+    image: basira-backend:latest
+    restart: unless-stopped
+    command: python -m app.workers.runner
+    environment:
+      DATABASE_URL: postgresql+psycopg://basira:${POSTGRES_PASSWORD:-basira-dev-password}@postgres:5432/basira
+      DATA_DIR: /data
+      ML_SERVICE_URL: http://ml:8001
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+    volumes:
+      - ./data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml:
+        condition: service_healthy
+      backend:
+        # Ensures the shared basira-backend image is built and tables exist.
+        condition: service_started
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/docker/frontend.Dockerfile
+      args:
+        # Baked into the browser bundle at build time. Must be reachable from
+        # the USER'S BROWSER — http://localhost:8000 for a single-host setup,
+        # your public API URL in production. http://backend:8000 would only
+        # resolve inside this docker network, never in a browser.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_started
+
+volumes:
+  pgdata:

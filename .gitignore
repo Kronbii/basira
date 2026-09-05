@@ -1,0 +1,53 @@
+# --- Python ---
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+dist/
+build/
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+npm-debug.log*
+.turbo/
+
+# --- Runtime data (uploads, heatmaps, reports, sqlite db) ---
+data/
+backups/
+
+# --- Model weights (downloaded separately, never committed) ---
+# Licences are non-commercial/unlicensed — see ml/weights/WEIGHTS_NOTICE.md.
+ml/weights/*.pth
+ml/weights/*.pt
+ml/weights/*.pkl
+ml/weights/*.onnx
+ml/weights/*.safetensors
+ml/weights/*.part
+ml/weights/checksums.sha256
+
+# --- Local venvs for real-model work (torch) ---
+ml/.venv-models/
+
+# --- Downloaded datasets (large; licences vary — see docs/DATASETS.md) ---
+data/datasets/
+ml/.embeddings_cache/
+
+# --- Environment / secrets ---
+.env
+.env.local
+.env.*.local
+
+# --- Editors / OS ---
+.DS_Store
+.idea/
+.vscode/
+*.swp
