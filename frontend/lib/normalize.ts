@@ -3,6 +3,7 @@
  * and summary shapes can vary slightly — these keep every page rendering.
  */
 
+import { daysUntil } from "./format";
 import type {
   Analysis,
   AnalysisRow,
@@ -240,7 +241,10 @@ function asRecallChannel(value: unknown): RecallChannel | null {
 export function normalizeRecall(raw: any): Recall {
   const status = asRecallStatus(raw?.status);
   const dueDate: string | null = raw?.due_date ?? raw?.due_on ?? null;
-  const isPast = dueDate ? new Date(dueDate).getTime() < Date.now() : false;
+  // Whole days, matching the server's `overdue = due_date < today`: a recall due
+  // *today* is due, not overdue, and must not be painted red.
+  const days = daysUntil(dueDate);
+  const isPast = days !== null && days < 0;
   const overdueFlag = raw?.overdue === true;
 
   return {
@@ -251,6 +255,7 @@ export function normalizeRecall(raw: any): Recall {
     analysis_id: raw?.analysis_id ?? null,
     finding: raw?.finding ?? raw?.label ?? raw?.top_label ?? null,
     due_date: dueDate,
+    interval: typeof raw?.interval === "string" ? raw.interval : null,
     interval_months:
       typeof raw?.interval_months === "number"
         ? raw.interval_months

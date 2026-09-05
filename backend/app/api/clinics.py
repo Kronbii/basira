@@ -119,3 +119,32 @@ async def upload_clinic_logo(
     db.commit()
     db.refresh(clinic)
     return clinic_out(clinic)
+
+
+@router.delete("/clinics/me/logo", response_model=ClinicOut)
+def delete_clinic_logo(
+    user: User = Depends(role_required("owner")),
+    db: Session = Depends(get_db),
+) -> ClinicOut:
+    """Take the letterhead logo off every future report (owner only, idempotent).
+
+    `PUT /clinics/me` deliberately cannot clear it: the logo is a stored file, not a
+    text field, so removal has to delete the bytes as well as the reference.
+    """
+    clinic = db.get(Clinic, user.clinic_id)
+    had_logo = bool(clinic.logo_path)
+    storage.delete_branding_logo(clinic.id)
+    clinic.logo_path = None
+    if had_logo:
+        audit.log(
+            db,
+            clinic_id=clinic.id,
+            actor_id=user.id,
+            action="clinic.logo.removed",
+            entity_type="clinic",
+            entity_id=clinic.id,
+            meta={},
+        )
+    db.commit()
+    db.refresh(clinic)
+    return clinic_out(clinic)

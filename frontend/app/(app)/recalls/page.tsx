@@ -30,6 +30,7 @@ import {
   waLink,
 } from "@/lib/format";
 import {
+  intervalWeeks,
   RECALL_CHANNELS,
   RECALL_FILTERS,
   recallStatusColor,
@@ -451,9 +452,15 @@ function RecallRow({
       </td>
 
       <td className="td whitespace-nowrap text-gray-600">
-        {recall.interval_months
-          ? t("followup.months", { n: fmtNumber(recall.interval_months, lang) })
-          : "—"}
+        {!recall.interval_months
+          ? "—"
+          : recall.interval_months < 1
+            ? t("followup.weeks", {
+                n: fmtNumber(intervalWeeks(recall.interval_months), lang),
+              })
+            : t("followup.months", {
+                n: fmtNumber(recall.interval_months, lang),
+              })}
       </td>
 
       <td className="td">

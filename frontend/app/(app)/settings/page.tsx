@@ -136,7 +136,6 @@ function ClinicSection() {
         address: address.trim() || null,
         phone: phone.trim() || null,
         report_footer: footer.trim() || null,
-        logo_url: logoUrl,
         license_number: licenseNumber.trim() || null,
         doctor_signature_name: signatureName.trim() || null,
         consult_fee_usd:
@@ -150,7 +149,6 @@ function ClinicSection() {
       address,
       phone,
       footer,
-      logoUrl,
       licenseNumber,
       signatureName,
       consultFee,
@@ -174,20 +172,19 @@ function ClinicSection() {
   };
 
   /**
-   * Removing the logo is a profile update, not a separate endpoint — but the
-   * server is the authority on whether it took. If the response still carries a
-   * logo we put it back and say so: an empty slot here while reports keep
-   * printing the old mark is worse than an honest error.
+   * The logo is a stored file, so it has its own endpoint —
+   * `DELETE /clinics/me/logo` removes the bytes as well as the reference
+   * (`PUT /clinics/me` cannot clear it). The server is still the authority on
+   * whether it took: if the response comes back carrying a logo we put it back
+   * and say so, because an empty slot here while reports keep printing the old
+   * mark is worse than an honest error.
    */
   const removeLogo = async () => {
     const previous = logoUrl;
     setSaveError(null);
     setLogoUrl(null);
     try {
-      const res = await api.put<ClinicProfile>(
-        "/clinics/me",
-        body({ logo_url: null })
-      );
+      const res = await api.del<ClinicProfile>("/clinics/me/logo");
       const kept = res?.logo_url ?? null;
       if (kept) {
         setLogoUrl(kept);

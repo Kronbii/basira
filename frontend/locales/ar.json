@@ -178,6 +178,7 @@
   "licence.unlicensed": "بدون ترخيص",
   "licence.research": "للبحث فقط",
   "licence.unknown": "ترخيص غير معروف",
+  "licence.mock": "أوزان تجريبية",
 
   "report.title": "التقرير",
   "report.hint": "أنشئ ملف PDF بهوية العيادة، ثم شاركه برابط أو عبر واتساب.",
@@ -221,6 +222,7 @@
   "followup.basis": "بناءً على",
   "followup.interval": "المدة",
   "followup.months": "{n} أشهر",
+  "followup.weeks": "{n} أسابيع",
   "followup.due": "تاريخ الاستحقاق",
   "followup.openRecalls": "فتح المتابعات",
 
@@ -253,6 +255,7 @@
   "recalls.filter.contacted": "تم التواصل",
   "recalls.filter.booked": "محجوزة",
   "recalls.status.due": "مستحقة",
+  "recalls.status.pending": "مجدولة",
   "recalls.status.overdue": "متأخرة",
   "recalls.status.contacted": "تم التواصل",
   "recalls.status.booked": "محجوزة",

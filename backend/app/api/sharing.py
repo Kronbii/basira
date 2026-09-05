@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db, utcnow
 from app.core.security import get_current_user, role_required
+from app.models.analysis import AnalysisJob
 from app.models.clinic import Clinic
 from app.models.recall import RecallTask
 from app.models.report import Report
@@ -107,7 +108,7 @@ def list_analysis_shares(
 
 
 def _report_for(
-    db: Session, job: Any, lang: str, kind: str, actor: User
+    db: Session, job: AnalysisJob, lang: str, kind: str, actor: User
 ) -> Report:
     """Reuse the newest report of this language+kind, or render one now."""
     existing = db.scalar(

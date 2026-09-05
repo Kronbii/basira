@@ -178,6 +178,7 @@
   "licence.unlicensed": "Unlicensed",
   "licence.research": "Research only",
   "licence.unknown": "Licence unknown",
+  "licence.mock": "Demo weights",
 
   "report.title": "Report",
   "report.hint": "Generate a branded PDF, then share it as a link or on WhatsApp.",
@@ -221,6 +222,7 @@
   "followup.basis": "Based on",
   "followup.interval": "Interval",
   "followup.months": "{n} months",
+  "followup.weeks": "{n} weeks",
   "followup.due": "Due",
   "followup.openRecalls": "Open recalls",
 
@@ -253,6 +255,7 @@
   "recalls.filter.contacted": "Contacted",
   "recalls.filter.booked": "Booked",
   "recalls.status.due": "Due",
+  "recalls.status.pending": "Scheduled",
   "recalls.status.overdue": "Overdue",
   "recalls.status.contacted": "Contacted",
   "recalls.status.booked": "Booked",

@@ -33,8 +33,13 @@ if [[ ! -x "$ROOT/backend/.venv/bin/uvicorn" ]]; then
   echo "error: backend/.venv is missing (or has no uvicorn)" >&2
   missing=1
 fi
-if [[ ! -x "$ROOT/ml/.venv/bin/uvicorn" ]]; then
-  echo "error: ml/.venv is missing (or has no uvicorn)" >&2
+# The ML service runs from .venv-models when it exists (torch installed -> real
+# foundation models, for members that also have a trained head) and otherwise from
+# .venv (stub mode). Override with ML_VENV=.venv to force stub mode even when the
+# real weights are present — useful for reproducing the no-GPU deployment path.
+ML_VENV="${ML_VENV:-$([[ -x "$ROOT/ml/.venv-models/bin/uvicorn" ]] && echo .venv-models || echo .venv)}"
+if [[ ! -x "$ROOT/ml/$ML_VENV/bin/uvicorn" ]]; then
+  echo "error: ml/$ML_VENV is missing (or has no uvicorn)" >&2
   missing=1
 fi
 if [[ ! -d "$ROOT/frontend/node_modules" ]]; then
@@ -91,7 +96,7 @@ cleanup() {
 trap cleanup INT TERM EXIT
 
 # --- Launch ----------------------------------------------------------------
-start ml       36 "$ROOT/ml"       .venv/bin/uvicorn service.main:app --host 0.0.0.0 --port 8001 --reload
+start ml       36 "$ROOT/ml"       "$ML_VENV/bin/uvicorn" service.main:app --host 0.0.0.0 --port 8001 --reload
 start backend  32 "$ROOT/backend"  .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 start worker   33 "$ROOT/backend"  .venv/bin/python -m app.workers.runner
 start frontend 35 "$ROOT/frontend" npm run dev
@@ -100,7 +105,12 @@ echo ""
 echo "Basira dev stack is starting:"
 echo "  frontend   http://localhost:3000"
 echo "  backend    http://localhost:8000/api/v1"
-echo "  ml service http://localhost:8001/health"
+echo "  ml service http://localhost:8001/health   (venv: ml/$ML_VENV)"
+if [[ "$ML_VENV" == ".venv-models" ]]; then
+  echo "  models     real weights available — GET /v1/models shows which members"
+  echo "             serve real predictions (stub=false) vs the deterministic mock."
+  echo "             Non-commercial licences: development use only."
+fi
 echo "  DATA_DIR   $DATA_DIR"
 echo "Press Ctrl-C to stop everything."
 echo ""

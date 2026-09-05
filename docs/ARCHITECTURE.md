@@ -88,7 +88,7 @@ clinic_id from JWT; cross-tenant access returns 404.
 | `GET /dashboard/stats` | stat cards + urgency breakdown + recent 10 |
 | `GET /assets/{path}?token=` | serves DATA_DIR files, traversal-safe; token in query because `<img>` can't set headers. `uploads/`, `reports/` and `branding/` are `<kind>/<clinic_id>/…` and tenancy-checked |
 | `GET /billing/ledger`, `GET/POST /users`, `GET/PUT /clinics/me` | |
-| `POST /clinics/me/logo` | multipart `file`, owner only — M4 §Branding |
+| `POST /clinics/me/logo`, `DELETE /clinics/me/logo` | multipart `file`, owner only — M4 §Branding |
 | `POST /reports/{id}/share`, `DELETE /reports/{id}/share/{share_id}`, `GET /analyses/{id}/shares` | M4 §Share links |
 | `GET /analyses/{id}/whatsapp?lang=&kind=` | M4 §WhatsApp |
 | `GET /recalls`, `GET /recalls/stats`, `PATCH /recalls/{id}` | M4 §Recalls |
@@ -146,9 +146,18 @@ that only proxies `/api/*` still works): `GET /public/reports/{token}`.
 
 `POST /clinics/me/logo` — multipart `file`, PNG/JPEG, ≤2 MB, **owner only**; the pixels are
 validated, not the declared content type. Stored at `DATA_DIR/branding/<clinic_id>/logo.<ext>`
-(one per clinic; a replacement deletes the old file). `GET/PUT /clinics/me` carry
-`logo_url`, `license_number`, `doctor_signature_name`, `consent_text`, `consult_fee_usd`.
-The logo is rendered in the PDF header; without one the header is text-only.
+(one per clinic; a replacement deletes the old file).
+
+`DELETE /clinics/me/logo` — **owner only**, idempotent, → `ClinicOut` with `logo_url: null`.
+It deletes the stored file as well as the reference, so a wrong mark comes off every future
+report. `PUT /clinics/me` deliberately **cannot** clear the logo (its update schema has no
+`logo_url`); removal has its own endpoint because the logo is a file, not a text field.
+
+`GET/PUT /clinics/me` carry `logo_url` (read-only on `PUT`), `license_number`,
+`doctor_signature_name`, `consent_text`, `consult_fee_usd`. The logo is rendered in the PDF
+header; without one the header is text-only. `consent_text` is printed **verbatim**, in
+whatever language the clinic wrote it; left unset (the demo clinic's state) each language
+prints its own localised Law 81/2018 art. 91 default from `report_strings`.
 
 ### Share links
 
@@ -200,6 +209,10 @@ clinic's own work (status, channel, notes, first-contact timestamp).
 
 Status vocabulary: `pending → contacted → booked → completed`, or `cancelled`
 (`due`/`open`/`scheduled`/`done` accepted as input aliases). Channels: `whatsapp|sms|phone`.
+`interval` is the interval key (`2_weeks`, `3_months`, …) and `interval_months` its numeric
+form, where the two-week interval is `0.5` — a client must render that as weeks, never as
+"0.5 months". A client that shows a *proposed* interval before sign-off must reproduce the
+table above exactly, or the doctor sees one interval before signing and another after.
 `contacted_at` is stamped on first engagement, so a patient contacted *and* booked is counted
 once. `estimated_revenue_usd = (recalls contacted or booked this month) × consult_fee_usd` —
 a pipeline estimate of what the worklist is worth, not billed revenue.

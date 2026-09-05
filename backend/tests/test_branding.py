@@ -146,6 +146,65 @@ def test_logo_rejects_gif_even_when_readable(client, clinic_a):
     assert response.status_code == 415
 
 
+def test_logo_removal_deletes_the_file_and_clears_the_profile(client, clinic_a):
+    """A wrong logo must come off every future report — bytes and reference both."""
+    token = login(client, "owner.a@test.dev")
+    logo_url = client.post(
+        "/api/v1/clinics/me/logo",
+        files={"file": ("logo.png", png_bytes(), "image/png")},
+        headers=auth_headers(token),
+    ).json()["logo_url"]
+    assert client.get(f"{logo_url}?token={token}").status_code == 200
+
+    removed = client.delete("/api/v1/clinics/me/logo", headers=auth_headers(token))
+    assert removed.status_code == 200, removed.text
+    assert removed.json()["logo_url"] is None
+    assert client.get("/api/v1/clinics/me", headers=auth_headers(token)).json()[
+        "logo_url"
+    ] is None
+    # The file is gone, not merely unreferenced.
+    assert client.get(f"{logo_url}?token={token}").status_code == 404
+
+    # Idempotent: removing again is a no-op, not a 404.
+    again = client.delete("/api/v1/clinics/me/logo", headers=auth_headers(token))
+    assert again.status_code == 200
+    assert again.json()["logo_url"] is None
+
+
+def test_only_the_owner_may_remove_a_logo(client, clinic_a):
+    token = login(client, "owner.a@test.dev")
+    client.post(
+        "/api/v1/clinics/me/logo",
+        files={"file": ("logo.png", png_bytes(), "image/png")},
+        headers=auth_headers(token),
+    )
+    for email in ("doctor.a@test.dev", "tech.a@test.dev"):
+        response = client.delete(
+            "/api/v1/clinics/me/logo", headers=auth_headers(login(client, email))
+        )
+        assert response.status_code == 403, email
+    assert client.get("/api/v1/clinics/me", headers=auth_headers(token)).json()[
+        "logo_url"
+    ] is not None
+
+
+def test_logo_removal_is_tenant_scoped(client, clinic_a, clinic_b):
+    """Clinic B removing its (absent) logo must not touch clinic A's file."""
+    token_a = login(client, "owner.a@test.dev")
+    logo_url = client.post(
+        "/api/v1/clinics/me/logo",
+        files={"file": ("logo.png", png_bytes(), "image/png")},
+        headers=auth_headers(token_a),
+    ).json()["logo_url"]
+
+    token_b = login(client, "owner.b@test.dev")
+    assert (
+        client.delete("/api/v1/clinics/me/logo", headers=auth_headers(token_b)).status_code
+        == 200
+    )
+    assert client.get(f"{logo_url}?token={token_a}").status_code == 200
+
+
 def test_only_the_owner_may_upload_a_logo(client, clinic_a):
     for email in ("doctor.a@test.dev", "tech.a@test.dev"):
         token = login(client, email)

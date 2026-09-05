@@ -5,9 +5,11 @@ import clsx from "clsx";
 import { BellRing, CalendarClock } from "lucide-react";
 import { useI18n, useLabelText } from "@/lib/i18n";
 import { fmtDate, fmtNumber, fmtRelativeDays, daysUntil } from "@/lib/format";
+import { normalizeRecall } from "@/lib/normalize";
 import {
   addMonthsIso,
   followUpMonths,
+  intervalWeeks,
   recallStatusColor,
   type Analysis,
 } from "@/lib/types";
@@ -22,7 +24,9 @@ export default function FollowUpBlock({ analysis }: { analysis: Analysis }) {
   const { lang, t } = useI18n();
   const labelText = useLabelText();
 
-  const recall = analysis.recall ?? null;
+  // The embedded recall arrives in server vocabulary (`pending`, no derived
+  // `overdue`); normalize it or the status chip prints an untranslated key.
+  const recall = analysis.recall ? normalizeRecall(analysis.recall) : null;
   // A doctor override is the clinical truth; fall back to the consensus.
   const label =
     (analysis.review?.status === "overridden" ? analysis.review.label : null) ??
@@ -78,7 +82,11 @@ export default function FollowUpBlock({ analysis }: { analysis: Analysis }) {
           {t("followup.interval")}
         </p>
         <p className="mt-0.5 text-sm font-medium text-gray-900">
-          {t("followup.months", { n: fmtNumber(months, lang) })}
+          {months < 1
+            ? t("followup.weeks", {
+                n: fmtNumber(intervalWeeks(months), lang),
+              })
+            : t("followup.months", { n: fmtNumber(months, lang) })}
         </p>
       </div>
 

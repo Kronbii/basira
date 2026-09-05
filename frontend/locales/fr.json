@@ -178,6 +178,7 @@
   "licence.unlicensed": "Sans licence",
   "licence.research": "Recherche uniquement",
   "licence.unknown": "Licence inconnue",
+  "licence.mock": "Poids de démonstration",
 
   "report.title": "Rapport",
   "report.hint": "Générez un PDF aux couleurs de la clinique, puis partagez-le par lien ou sur WhatsApp.",
@@ -221,6 +222,7 @@
   "followup.basis": "Fondé sur",
   "followup.interval": "Intervalle",
   "followup.months": "{n} mois",
+  "followup.weeks": "{n} semaines",
   "followup.due": "Échéance",
   "followup.openRecalls": "Ouvrir les rappels",
 
@@ -253,6 +255,7 @@
   "recalls.filter.contacted": "Contactés",
   "recalls.filter.booked": "Réservés",
   "recalls.status.due": "Dû",
+  "recalls.status.pending": "Planifié",
   "recalls.status.overdue": "En retard",
   "recalls.status.contacted": "Contacté",
   "recalls.status.booked": "Réservé",

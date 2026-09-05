@@ -132,10 +132,13 @@ def synthetic_fundus(seed: int, size: int = 512) -> bytes:
     return buf.getvalue()
 
 
-CONSENT_TEXT = (
-    "Processed by Demo Eye Clinic as data controller under Lebanese Law 81/2018 "
-    "art. 91 (medical-diagnosis basis), with the patient's explicit written consent."
-)
+# The demo clinic deliberately leaves `consent_text` unset. A clinic-authored consent
+# line is printed verbatim in whatever language it was written in, so seeding an English
+# one would put an English legal paragraph in the footer of the French and Arabic
+# reports. Unset means every language falls back to its own localised Law 81/2018
+# art. 91 default from `report_strings` — which is what makes the demo genuinely
+# trilingual. A real clinic types its own wording in Settings.
+CONSENT_TEXT: str | None = None
 
 
 def _seed_clinic(db: Session) -> Clinic:
@@ -168,7 +171,7 @@ def _seed_clinic(db: Session) -> Clinic:
             clinic.license_number = "MOPH-BEY-2019-0142"
         if not clinic.doctor_signature_name:
             clinic.doctor_signature_name = "Dr. Rana Awad, MD — Ophthalmology"
-        if not clinic.consent_text:
+        if CONSENT_TEXT and not clinic.consent_text:
             clinic.consent_text = CONSENT_TEXT
         if not clinic.consult_fee_usd:
             clinic.consult_fee_usd = 40

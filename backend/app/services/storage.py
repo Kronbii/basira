@@ -60,6 +60,20 @@ def save_branding_logo(clinic_id: int, suffix: str, content: bytes) -> str:
     return rel
 
 
+def delete_branding_logo(clinic_id: int) -> bool:
+    """Remove a clinic's logo file(s). True when something was deleted.
+
+    A clinic that uploaded the wrong mark must be able to take it off every future
+    report, so the bytes go with the database column — not just the reference.
+    """
+    folder = data_dir() / "branding" / str(clinic_id)
+    removed = False
+    for existing in folder.glob("logo.*"):
+        existing.unlink(missing_ok=True)
+        removed = True
+    return removed
+
+
 def resolve_asset(rel: str) -> Path:
     """Resolve a DATA_DIR-relative path to an existing file, refusing traversal."""
     if not rel:

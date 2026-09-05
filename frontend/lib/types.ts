@@ -134,13 +134,19 @@ export interface ClinicProfile {
   consent_text?: string | null;
 }
 
-/** Partial update body for PUT /clinics/me. */
+/**
+ * Partial update body for PUT /clinics/me.
+ *
+ * `logo_url` is deliberately absent: the logo is a stored file, uploaded with
+ * `POST /clinics/me/logo` and removed with `DELETE /clinics/me/logo`. The
+ * backend's ClinicUpdate schema ignores it, so sending it here would look like
+ * a working control that silently does nothing.
+ */
 export interface ClinicUpdate {
   name: string;
   address?: string | null;
   phone?: string | null;
   report_footer?: string | null;
-  logo_url?: string | null;
   consult_fee_usd?: number | null;
   license_number?: string | null;
   doctor_signature_name?: string | null;
@@ -320,6 +326,9 @@ export interface Ledger {
 export interface ReportResponse {
   report_id: string;
   url: string;
+  /** What was actually rendered: `ar` degrades to `fr` without the Arabic font. */
+  lang?: Lang | null;
+  kind?: ReportKind | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -346,6 +355,7 @@ export interface ShareLink {
   created_at?: string | null;
   view_count?: number | null;
   revoked?: boolean | null;
+  expired?: boolean | null;
   lang?: Lang | null;
   kind?: ReportKind | null;
 }
@@ -356,6 +366,11 @@ export interface WhatsAppLink {
   message_preview: string;
   share_url: string;
   expires_at?: string | null;
+  /** E.164 recipient, or null when the patient has no usable number on file. */
+  phone_e164?: string | null;
+  report_id?: string | null;
+  lang?: Lang | null;
+  kind?: ReportKind | null;
 }
 
 /** The share id used by the revoke endpoint, whichever field carries it. */
@@ -379,14 +394,17 @@ export type LicenceClass =
   | "non_commercial"
   | "unlicensed"
   | "research"
+  | "mock"
   | "unknown";
 
 export interface ModelLicensing {
   model_id?: string | null;
   display_name: string;
   stub: boolean;
+  /** `mock` whenever the member ran stubbed — no weights, so no licence applies. */
   licence_class: LicenceClass | string;
   licence_name?: string | null;
+  commercial_use_permitted?: boolean | null;
   notes?: string | null;
 }
 
@@ -409,6 +427,7 @@ export const LICENCE_COLORS: Record<string, string> = {
   non_commercial: "bg-amber-50 text-amber-800 border-amber-300",
   unlicensed: "bg-red-50 text-red-700 border-red-200",
   research: "bg-amber-50 text-amber-800 border-amber-300",
+  mock: "bg-sky-50 text-sky-700 border-sky-200",
   unknown: "bg-gray-100 text-gray-600 border-gray-200",
 };
 
@@ -472,6 +491,11 @@ export function recallStatusColor(status: string | null | undefined): string {
   );
 }
 
+/**
+ * A recall row in UI vocabulary. The server's `pending` becomes `due`, and
+ * `overdue` is derived — always build one with `normalizeRecall` rather than
+ * casting a raw API row, or a status chip can print an untranslated key.
+ */
 export interface Recall {
   id: string;
   patient_id?: string | null;
@@ -481,7 +505,9 @@ export interface Recall {
   /** Canonical condition label that drove the interval. */
   finding?: string | null;
   due_date?: string | null;
-  /** Follow-up interval in months. */
+  /** Server interval key, e.g. `2_weeks`, `3_months`. */
+  interval?: string | null;
+  /** Follow-up interval in months (0.5 = two weeks). */
   interval_months?: number | null;
   status: RecallStatus;
   channel?: RecallChannel | null;
@@ -502,6 +528,8 @@ export interface RecallStats {
   contacted_this_month: number;
   booked_this_month: number;
   estimated_revenue_usd: number;
+  /** The fee the revenue estimate is multiplied by (Settings → consult fee). */
+  consult_fee_usd?: number | null;
 }
 
 export type RecallFilter =
@@ -521,26 +549,45 @@ export const RECALL_FILTERS: RecallFilter[] = [
 
 /**
  * Fallback follow-up intervals (months) by canonical label, used when the
- * backend has not attached a recall to an analysis yet. Ordered by the
- * severity of the finding — the same mapping the recall engine uses.
+ * backend has not attached a recall to an analysis yet.
+ *
+ * These MUST mirror `backend/app/services/recall.py` (documented in
+ * docs/ARCHITECTURE.md §M4 Recalls) — the doctor sees this proposal before
+ * sign-off and the server-scheduled recall after it, and the two showing
+ * different intervals for the same finding reads as a broken product.
+ * `0.5` is the two-week interval; render it as weeks, not "0.5 months".
+ *
+ * `normal` is the one case the client cannot reproduce exactly: the server
+ * uses 12 months for a diabetic patient and 24 otherwise, and the analysis
+ * payload carries no diabetic flag. We propose the shorter, safer 12.
  */
 export const FOLLOW_UP_MONTHS: Record<ConditionLabel, number> = {
   normal: 12,
-  dr_mild: 12,
-  dr_moderate: 6,
-  dr_severe: 3,
-  dr_proliferative: 1,
-  glaucoma_suspect: 6,
-  amd: 6,
-  media_opacity: 1,
-  other: 6,
+  dr_mild: 6,
+  dr_moderate: 3,
+  dr_severe: 0.5,
+  dr_proliferative: 0.5,
+  glaucoma_suspect: 1,
+  amd: 1,
+  media_opacity: 0.5,
+  other: 1,
 };
 
 export function followUpMonths(label: string | null | undefined): number {
-  return FOLLOW_UP_MONTHS[label as ConditionLabel] ?? 6;
+  return FOLLOW_UP_MONTHS[label as ConditionLabel] ?? 1;
 }
 
-/** Add whole months to an ISO date, returning an ISO date string. */
+/** Whole weeks for a sub-month interval, so "2 weeks" never prints as "0.5 months". */
+export function intervalWeeks(months: number): number {
+  return Math.max(1, Math.round(months * 4));
+}
+
+/**
+ * Add a follow-up interval in months to an ISO date, returning an ISO string.
+ * A fractional interval is added in days (0.5 → 14, matching the server's
+ * two-week recall) because `Date.setMonth` truncates a fractional argument and
+ * would otherwise leave the due date unchanged.
+ */
 export function addMonthsIso(
   iso: string | null | undefined,
   months: number
@@ -548,10 +595,15 @@ export function addMonthsIso(
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  const day = d.getDate();
-  d.setMonth(d.getMonth() + months);
-  // Clamp end-of-month rollover (31 Jan + 1 month must not become 3 March).
-  if (d.getDate() < day) d.setDate(0);
+  const whole = Math.trunc(months);
+  const extraDays = Math.round((months - whole) * 28);
+  if (whole !== 0) {
+    const day = d.getDate();
+    d.setMonth(d.getMonth() + whole);
+    // Clamp end-of-month rollover (31 Jan + 1 month must not become 3 March).
+    if (d.getDate() < day) d.setDate(0);
+  }
+  if (extraDays !== 0) d.setDate(d.getDate() + extraDays);
   return d.toISOString();
 }
 
