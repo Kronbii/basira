@@ -1,0 +1,36 @@
+# Real-model extras for the Basira ML council service.
+#
+# Install these ON TOP of requirements.txt only when you intend to run the
+# real foundation-model adapters (RETFound-Green / VisionFM / HRVRL) or the
+# training scripts (scripts/finetune.py). The service runs fully in stub mode
+# without them: every adapter falls back to a deterministic mock when torch or
+# the checkpoints in ml/weights/ are absent, and its results carry
+# "stub": true.
+#
+# IMPORTANT: keep torch OUT of the service venv (ml/.venv). The stub-mode test
+# suite must keep passing with ONLY requirements.txt installed, which is what
+# proves the no-torch deployment path still works. Real-model work happens in
+# a SEPARATE venv, which already exists at ml/.venv-models:
+#
+#   ml/.venv-models/bin/python -m pytest        # exercises the real paths
+#
+# To recreate that venv from scratch (CPU-only wheels are fine — every real
+# code path uses map_location="cpu" and none requires a GPU):
+#
+#   python3 -m venv ml/.venv-models
+#   ml/.venv-models/bin/pip install \
+#       --index-url https://download.pytorch.org/whl/cpu torch torchvision
+#   ml/.venv-models/bin/pip install -r ml/requirements-models.txt
+#   ml/.venv-models/bin/pip install -r ml/requirements.txt   # to run the tests
+#
+# Version notes, verified against the checkpoints in ml/weights/:
+#   * timm >= 1.0 provides 'vit_small_patch14_reg4_dinov2' with the LayerScale
+#     + 4-register-token layout RETFound-Green's state dict expects, and a
+#     pool() that reads self.global_pool at call time (which the adapter
+#     relies on to keep the pretrained final LayerNorm — see
+#     adapters/vit_backbone.py).
+#   * torchvision supplies convnext_tiny, whose features[:6] state dict
+#     matches HRVRL's 'sn_unet.' subtree key-for-key.
+torch>=2.2
+torchvision>=0.17
+timm>=1.0
