@@ -152,4 +152,5 @@ patients.
 
 ---
 
-Proprietary software — see [LICENSE](LICENSE).
+Proprietary software. The source is public so you can read it, but using,
+copying or hosting it needs a written license from me. See [LICENSE](LICENSE).

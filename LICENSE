@@ -1,16 +1,24 @@
-Basira (بصيرة) — Proprietary Software
+Basira (بصيرة) — Proprietary Software (source available, all rights reserved)
 
-Copyright (c) 2026 [OWNER COMPANY NAME — replace before distribution].
+Copyright (c) 2026 Rami Kronbi.
 All rights reserved.
 
 This software and its source code, documentation, models, prompts, and
-assets (the "Software") are the confidential and proprietary property of
-the copyright holder. No license, express or implied, is granted by the
-availability of this repository.
+assets (the "Software") are the proprietary property of the copyright
+holder. The source is published so it can be read. No license, express or
+implied, is granted by the availability of this repository, beyond the
+limited rights GitHub's Terms of Service give users to view and fork public
+repositories on GitHub.
 
 Without a prior written agreement with the copyright holder you may not:
-use, copy, modify, merge, publish, distribute, sublicense, sell, or host
-the Software, in whole or in part.
+use, run, copy, modify, merge, publish, distribute, sublicense, sell, or
+host the Software, in whole or in part, for any purpose, including
+evaluation, research, or clinical use.
+
+Third-party libraries and the model weights the Software can download stay
+under their own licenses, which this file does not change.
+
+For a commercial license, contact Rami Kronbi through https://ramikronbi.com.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED. THE SOFTWARE IS A CLINICAL DECISION-SUPPORT TOOL AND DOES NOT
