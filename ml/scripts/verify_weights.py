@@ -211,7 +211,7 @@ def main() -> int:
     if real:
         print(
             "REMINDER: these encoders are non-commercially licensed — development and "
-            "research only (docs/RESEARCH.md §1, docs/licensing/)."
+            "research only (docs/RESEARCH.md §1)."
         )
     if broken:
         print(f"\nMISCONFIGURED: {', '.join(broken)}")

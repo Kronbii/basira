@@ -15,8 +15,7 @@
       * HRVRL         — MIT *code*, but the weights carry no explicit licence at all,
         and were pretrained partly on UK Biobank images (extra diligence needed).
     They are therefore fine for development, research and benchmarking, and NOT
-    fine for a paid clinic deployment until written permission exists. Licence
-    request drafts live in docs/licensing/license-request-emails.md.
+    fine for a paid clinic deployment until written permission exists.
 
 Google-Drive-hosted files need `gdown` (pip install gdown); GitHub release assets
 download with the stdlib. Fine-tuned heads over Basira's canonical label space are
@@ -297,7 +296,7 @@ def main() -> int:
     if have:
         print(
             "REMINDER: non-commercial / unlicensed weights — development and research "
-            "only until written permission exists (docs/licensing/)."
+            "only until written permission exists."
         )
     return 0 if all(results.values()) else 1
 

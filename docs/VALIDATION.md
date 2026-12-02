@@ -43,7 +43,7 @@ is treated as a VisionFM benchmark.
 
 RETFound-Green is non-commercial (CNCRL), VisionFM is CC BY-NC 4.0 with an explicit
 no-commercial clause, HRVRL's weights carry no licence at all. Heads trained on these
-encoders inherit the restriction. See docs/RESEARCH.md §1 and docs/licensing/.
+encoders inherit the restriction. See docs/RESEARCH.md §1.
 
 ---
 

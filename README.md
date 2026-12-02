@@ -138,8 +138,7 @@ nightly from cron and copy archives off-site:
 | `data/` | Runtime data (gitignored): uploads, heatmaps, reports, SQLite db |
 | `docs/` | Product and technical documentation |
 
-See **[PLAN.md](PLAN.md)** for the build plan, **[PROGRESS.md](PROGRESS.md)**
-for current status, and **[docs/](docs/)** for detailed documentation.
+See **[docs/](docs/)** for detailed documentation.
 
 ## Medical disclaimer
 

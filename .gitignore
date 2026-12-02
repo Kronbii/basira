@@ -51,3 +51,9 @@ ml/.embeddings_cache/
 .idea/
 .vscode/
 *.swp
+
+# Business planning, kept local only
+PLAN.md
+PROGRESS.md
+docs/FEATURES.md
+docs/licensing/

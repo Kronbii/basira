@@ -1,8 +1,7 @@
 # Model weights — provenance & license status
 
 > ⚠️ **DEV / RESEARCH USE ONLY.** None of these weights may be used in a paid or
-> production deployment yet. See `docs/RESEARCH.md` §1 and
-> `docs/licensing/license-request-emails.md` for the licensing plan and status.
+> production deployment yet. See `docs/RESEARCH.md` §1 for the licensing plan.
 > This directory is gitignored — weights never go into the repo.
 
 | File | Model | Source | License | Commercial |
